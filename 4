@@ -7,10 +7,14 @@
 ======================================================================= ]]
 local KINGFN_HOME = {
 	Title = "KingFN",
-	Tagline = "Liquid Glass edition. Player, movement, combat, visuals, world and teleport tools in one window.",
+	Tagline = "Christmas edition. Player, movement, combat, visuals, world and teleport tools in one window.",
 	Discord = "https://discord.gg/AGBH9fSxXa",
 	Logo = "rbxassetid://104469872261775", -- window logo (Creator Store asset). Use "bolt" for the built-in icon
 	Changelog = {
+		{ Version = "1.5.0", Date = "Dec 18, 2026", Notes = {
+			{ "Added", "Christmas theme: santa hat on the logo, light snowfall inside the window, festive red accent" },
+			{ "Added", "Christmas and Holly accent presets (Settings tab)" },
+		} },
 		{ Version = "1.4.0", Date = "Dec 18, 2026", Notes = {
 			{ "Added", "Prompts (World tab): no line-of-sight, extended range, word filters, auto click detectors, fire-nearest key, teleport to nearest prompt, prompt ESP" },
 			{ "Added", "Sprint, auto equip tools, auto rejoin on kick, hover" },
@@ -8051,6 +8055,131 @@ do
     LiquidGlass:SetBlur(true)
     LiquidGlass:SetThemeValue({ GlassT = 0.78, DimT = 0.32, CardT = 0.88, ControlT = 0.8 })
 
+    -- ============================ CHRISTMAS THEME ============================
+    -- A santa hat on the logo and a light snowfall inside the window.
+    -- Set Hat or Snow to false to turn one off, Flakes changes the snow amount.
+    -- HatAsset is your Creator Store hat (set it to nil to use the drawn hat). HatScale sizes it, HatRotation tilts it.
+    local XMAS = { Hat = true, Snow = true, Flakes = 80, HatAsset = 114989947375378, HatScale = 1.3, HatRotation = 0 }
+    do
+        local root = Window.Root
+        local rng = Random.new()
+        local function mk(class, props, parent)
+            local o = Instance.new(class)
+            for k, v in pairs(props) do o[k] = v end
+            o.Parent = parent
+            return o
+        end
+
+        -- snow: sits behind the controls and is clipped to the window's rounded shape
+        local flakes = {}
+        if XMAS.Snow then
+            local field = mk("Frame", {
+                Name = "KingFNSnow", BackgroundTransparency = 1, Active = false, ClipsDescendants = true,
+                Size = UDim2.fromScale(1, 1), ZIndex = 4,
+            }, root)
+            mk("UICorner", { CornerRadius = UDim.new(0, 24) }, field)
+            for i = 1, XMAS.Flakes do
+                local d = rng:NextInteger(2, 4) + (rng:NextNumber() < 0.2 and 1 or 0)
+                local base = rng:NextNumber(0.45, 0.82)
+                flakes[i] = {
+                    ui = mk("Frame", {
+                        BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = base, BorderSizePixel = 0,
+                        Active = false, Size = UDim2.fromOffset(d, d), ZIndex = 4,
+                    }, field),
+                    base = base,
+                    x = rng:NextNumber(), y = rng:NextNumber(),
+                    fall = 1 / rng:NextNumber(9, 18), -- window heights per second
+                    amp = rng:NextNumber(5, 14), freq = rng:NextNumber(0.5, 1.3), phase = rng:NextNumber(0, 6.28),
+                }
+                mk("UICorner", { CornerRadius = UDim.new(1, 0) }, flakes[i].ui)
+            end
+        end
+
+        -- santa hat: stacked strips make the cone, a white pill is the brim, a circle is the pom-pom
+        local hat
+        if XMAS.Hat then
+            hat = mk("Frame", {
+                Name = "KingFNSantaHat", BackgroundTransparency = 1, Active = false, AnchorPoint = Vector2.new(0.5, 1),
+                Size = UDim2.fromOffset(48, 48), Rotation = -10, ZIndex = 80, Visible = false,
+            }, root)
+            local red = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 24, 42)),
+                ColorSequenceKeypoint.new(0.45, Color3.fromRGB(232, 58, 72)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(176, 26, 44)),
+            })
+            local N = 20
+            for i = 0, N - 1 do
+                local t = (i + 0.5) / N
+                local strip = mk("Frame", {
+                    BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = false,
+                    AnchorPoint = Vector2.new(0.5, 0),
+                    Position = UDim2.fromScale(0.5 + 0.22 * (1 - t) ^ 1.7, 0.14 + (i / N) * 0.66),
+                    Size = UDim2.fromScale(0.10 + 0.80 * t ^ 0.85, 0.66 / N + 0.015), ZIndex = 1,
+                }, hat)
+                mk("UIGradient", { Color = red }, strip)
+            end
+            local brim = mk("Frame", {
+                BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = false,
+                AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.74),
+                Size = UDim2.fromScale(0.98, 0.2), ZIndex = 3,
+            }, hat)
+            mk("UICorner", { CornerRadius = UDim.new(1, 0) }, brim)
+            mk("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(220, 225, 236)) }, brim)
+            local pom = mk("Frame", {
+                BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Active = false,
+                AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.72, 0.14),
+                Size = UDim2.fromScale(0.27, 0.27), ZIndex = 4,
+            }, hat)
+            mk("UICorner", { CornerRadius = UDim.new(1, 0) }, pom)
+            mk("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(222, 227, 238)) }, pom)
+
+            -- your own hat image replaces the drawn one once it loads; if it fails, the drawn hat stays
+            if XMAS.HatAsset then
+                task.spawn(function()
+                    local img = resolveLogo(XMAS.HatAsset)
+                    if type(img) ~= "string" or img == "bolt" or not hat.Parent then return end
+                    for _, ch in ipairs(hat:GetChildren()) do ch.Visible = false end
+                    mk("ImageLabel", {
+                        Name = "HatImage", BackgroundTransparency = 1, Active = false, Image = img,
+                        ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromScale(1, 1), ZIndex = 10,
+                    }, hat)
+                    hat.Rotation = XMAS.HatRotation
+                end)
+            end
+        end
+
+        local clock, fade, wasOpen = 0, 0, false
+        conn(KRunService.Heartbeat, function(dt)
+            local open = Window:IsVisible() and not LiquidGlass.Unloaded
+            if not open then wasOpen = false; return end
+            if not wasOpen then wasOpen, fade = true, 0 end -- snow eases in with the glass
+            clock += dt
+            fade = math.min(1, fade + dt / 0.5)
+
+            if hat then
+                local icon = Window.AppIcon and Window.AppIcon.Root
+                local sc = root.AbsoluteSize.X / math.max(root.Size.X.Offset, 1)
+                if icon and icon.AbsoluteSize.X > 4 and sc > 0.01 then
+                    local bw, bh = icon.AbsoluteSize.X / sc, icon.AbsoluteSize.Y / sc
+                    local c = (icon.AbsolutePosition + icon.AbsoluteSize / 2 - root.AbsolutePosition) / sc
+                    local sz = math.floor(bw * XMAS.HatScale + 0.5)
+                    hat.Size = UDim2.fromOffset(sz, sz)
+                    hat.Position = UDim2.fromOffset(c.X + bw * 0.06, c.Y - bh / 2 + bh * 0.22 + 0.06 * sz)
+                    hat.Visible = true
+                else
+                    hat.Visible = false
+                end
+            end
+
+            for _, f in ipairs(flakes) do
+                f.y += f.fall * dt
+                if f.y > 1.04 then f.y, f.x = -0.04, rng:NextNumber() end
+                f.ui.Position = UDim2.new(f.x, math.sin(clock * f.freq + f.phase) * f.amp, f.y, 0)
+                f.ui.BackgroundTransparency = 1 - (1 - f.base) * fade
+            end
+        end)
+    end
+
     local Colors = {} -- live Color3 values from the color pickers, by feature id
 
     -- Compatibility layer: the feature code below keeps calling
@@ -8234,12 +8363,15 @@ do
         Red = Color3.fromRGB(255, 50, 60),
         Amber = Color3.fromRGB(255, 176, 0),
         Violet = Color3.fromRGB(150, 90, 255),
+        Christmas = Color3.fromRGB(214, 40, 57),
+        Holly = Color3.fromRGB(34, 153, 84),
     }
-    local AccentNames = {"Violet", "Cyan", "Magenta", "Red", "Amber"}
+    local AccentNames = {"Christmas", "Holly", "Violet", "Cyan", "Magenta", "Red", "Amber"}
     local function setAccent(color)
         Theme.Accent = color
         LiquidGlass:SetAccent(color)
     end
+    setAccent(AccentPresets.Christmas)
 
 do
     local P = Tabs.Player
@@ -9977,8 +10109,8 @@ end
     Settings:Toggle("hotkeys", "Feature Hotkeys (F / N / G / H)", nil, true)
     Settings:Toggle("uiSounds", "UI Sounds", function(v) LiquidGlass.Settings.Sounds = v end, true)
     Settings:Toggle("notifs", "Notifications", nil, true)
-    Settings:Cycle("accent", "Accent Color", AccentNames, "Violet", function(v)
-        setAccent(AccentPresets[v] or AccentPresets.Violet)
+    Settings:Cycle("accent", "Accent Color", AccentNames, "Christmas", function(v)
+        setAccent(AccentPresets[v] or AccentPresets.Christmas)
     end)
     Settings:Section("blur")
     Settings:Toggle("bgBlur", "Gaussian Background Blur", nil, true)
